@@ -121,6 +121,10 @@
     }
     .rules-chip { font-size: 12px; color: var(--muted); }
     .rules-chip strong { color: var(--gold); }
+    .sync-pill {
+      font-size: 12px; color: #6ee7b7; background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.3); padding: 4px 10px; border-radius: 999px; font-weight: 700;
+    }
 
     .table-wrap {
       background: var(--panel); border: 1px solid var(--border); border-radius: 18px;
@@ -212,7 +216,7 @@
         <div class="rules-chip">
           القواعد المطبقة: <strong>الكوميشن × 2.5 مباشر</strong> • <strong>إعفاء الجزاءات من 1000$</strong> • <strong>مكافأة +1000 ج.م فوق 1500$</strong> • <strong>الليدر يُحاسب على مبيعات فريقه</strong>
         </div>
-       
+        <span id="syncStatus" class="sync-pill">مزامنة سحابية نشطة</span>
       </div>
 
       <div class="table-wrap">
@@ -299,8 +303,6 @@
     const SESSION_KEY = "orca_payroll_auth_v1";
     const DATA_KEY = "orca_payroll_data_v1";
 
-    const DEMO_DATA = [
-    
     const loginView = document.getElementById("loginView");
     const appView = document.getElementById("appView");
     const loginForm = document.getElementById("loginForm");
@@ -342,18 +344,20 @@
     function loadMembers() {
       try {
         const raw = localStorage.getItem(DATA_KEY);
-        if (!raw) return structuredClone(DEMO_DATA);
+        if (!raw) return [];
         const parsed = JSON.parse(raw);
-        return Array.isArray(parsed) ? parsed : structuredClone(DEMO_DATA);
+        return Array.isArray(parsed) ? parsed : [];
       } catch {
-        return structuredClone(DEMO_DATA);
+        return [];
       }
     }
-  function saveMembers(list) {
-  localStorage.setItem(DATA_KEY, JSON.stringify(list));
-  window.orcaSyncPush?.();
-}
 
+    function saveMembers(list, shouldSync = true) {
+      localStorage.setItem(DATA_KEY, JSON.stringify(list));
+      if (shouldSync && typeof window.orcaSyncPushMembers === "function") {
+        window.orcaSyncPushMembers(list);
+      }
+    }
 
     const fmt = (n) => Math.round(n).toLocaleString("ar-EG") + " ج.م";
 
@@ -409,6 +413,13 @@
       document.getElementById("sumNet").textContent = fmt(computed.reduce((s, r) => s + r.net, 0));
       document.getElementById("sumCommBonus").textContent = fmt(computed.reduce((s, r) => s + r.commission + r.bonus, 0));
     }
+
+    window.orcaApplyRemoteMembers = function (members) {
+      saveMembers(Array.isArray(members) ? members : [], false);
+      if (localStorage.getItem(SESSION_KEY) === "1") {
+        render();
+      }
+    };
 
     const modalBg = document.getElementById("modalBg");
     const memberForm = document.getElementById("memberForm");
@@ -474,11 +485,6 @@
       render();
     });
 
-    document.getElementById("resetDemoBtn").addEventListener("click", () => {
-      saveMembers(structuredClone(DEMO_DATA));
-      render();
-    });
-
     document.getElementById("exportBtn").addEventListener("click", () => {
       const rows = computeAll(loadMembers());
       const month = document.getElementById("monthInput").value || "report";
@@ -499,66 +505,60 @@
 
     setAuthState();
   </script>
+
   <script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
-  import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
 
-  const firebaseConfig = {
-    apiKey: "AIzaSyCY0oX4NxQ5IPaMrxVFEdqtaUx0gub0W1M",
-    authDomain: "orca-payroll-8ba76.firebaseapp.com",
-    projectId: "orca-payroll-8ba76",
-    storageBucket: "orca-payroll-8ba76.firebasestorage.app",
-    messagingSenderId: "283528282398",
-    appId: "1:283528282398:web:a565440a159a5cdeaac90f",
-    measurementId: "G-8HNVSDH8G1"
-  };
+    const firebaseConfig = {
+      apiKey: "AIzaSyCY0oX4NxQ5IPaMrxVFEdqtaUx0gub0W1M",
+      authDomain: "orca-payroll-8ba76.firebaseapp.com",
+      projectId: "orca-payroll-8ba76",
+      storageBucket: "orca-payroll-8ba76.firebasestorage.app",
+      messagingSenderId: "283528282398",
+      appId: "1:283528282398:web:a565440a159a5cdeaac90f",
+      measurementId: "G-8HNVSDH8G1"
+    };
 
-  const app = initializeApp(firebaseConfig);
-  const db = getFirestore(app);
-  const syncDoc = doc(db, "orca_payroll", "state");
+    const statusEl = document.getElementById("syncStatus");
+    let lastJson = localStorage.getItem("orca_payroll_data_v1") || "[]";
 
-  let isApplyingRemote = false;
+    try {
+      const app = initializeApp(firebaseConfig);
+      const db = getFirestore(app);
+      const syncDoc = doc(db, "orca_payroll", "state");
 
-  function collectLocalState() {
-    const data = {};
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k && !k.startsWith("firebase")) {
-        data[k] = localStorage.getItem(k);
-      }
+      window.orcaSyncPushMembers = async function (members) {
+        const serialized = JSON.stringify(Array.isArray(members) ? members : []);
+        lastJson = serialized;
+        try {
+          if (statusEl) statusEl.textContent = "جاري المزامنة...";
+          await setDoc(syncDoc, { members: members, updatedAt: Date.now() }, { merge: true });
+          if (statusEl) statusEl.textContent = "مزامنة سحابية نشطة";
+        } catch (err) {
+          if (statusEl) statusEl.textContent = "تعذر الرفع للسحابة";
+          console.error(err);
+        }
+      };
+
+      onSnapshot(syncDoc, (snap) => {
+        if (!snap.exists()) return;
+        const remoteMembers = snap.data()?.members;
+        if (!Array.isArray(remoteMembers)) return;
+        const serialized = JSON.stringify(remoteMembers);
+        if (serialized !== lastJson) {
+          lastJson = serialized;
+          window.orcaApplyRemoteMembers?.(remoteMembers);
+        }
+        if (statusEl) statusEl.textContent = "مزامنة سحابية نشطة";
+      }, (err) => {
+        if (statusEl) statusEl.textContent = "وضع محلي فقط";
+        console.error(err);
+      });
+    } catch (err) {
+      if (statusEl) statusEl.textContent = "وضع محلي فقط";
+      console.error(err);
     }
-    return data;
-  }
-
-  function applyRemoteState(data) {
-    if (!data || typeof data !== "object") return;
-    isApplyingRemote = true;
-    Object.entries(data).forEach(([k, v]) => {
-      if (localStorage.getItem(k) !== v) {
-        localStorage.setItem(k, v);
-      }
-    });
-    isApplyingRemote = false;
-    window.dispatchEvent(new Event("storage"));
-  }
-
-  window.orcaSyncPush = async function () {
-    if (isApplyingRemote) return;
-    const payload = collectLocalState();
-    await setDoc(syncDoc, { data: payload, updatedAt: Date.now() }, { merge: true });
-  };
-
-  onSnapshot(syncDoc, (snap) => {
-    if (!snap.exists()) return;
-    const remote = snap.data()?.data;
-    if (!remote) return;
-    const current = collectLocalState();
-    if (JSON.stringify(current) !== JSON.stringify(remote)) {
-      applyRemoteState(remote);
-      location.reload();
-    }
-  });
-</script>
-
+  </script>
 </body>
 </html>
