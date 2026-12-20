@@ -95,7 +95,7 @@
     }
 
     /* Main */
-    .container { max-width: 1460px; margin: 22px auto; padding: 0 16px 48px; }
+    .container { max-width: 1540px; margin: 22px auto; padding: 0 16px 48px; }
     .stats {
       display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
       gap: 14px; margin-bottom: 18px;
@@ -130,15 +130,18 @@
       background: var(--panel); border: 1px solid var(--border); border-radius: 18px;
       overflow-x: auto; box-shadow: var(--shadow);
     }
-    table { width: 100%; border-collapse: collapse; min-width: 1220px; font-size: 13px; }
+    table { width: 100%; border-collapse: collapse; min-width: 1280px; font-size: 13px; }
     th, td { padding: 13px 11px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
     th { background: rgba(31, 41, 55, 0.75); color: var(--muted); font-weight: 700; font-size: 12px; }
     tbody tr:hover { background: rgba(255, 255, 255, 0.025); }
+    tr.team-row { background: rgba(212, 175, 55, 0.06); }
+    tr.team-row td { border-bottom-color: rgba(212, 175, 55, 0.25); }
     .net-cell { color: #6ee7b7; font-weight: 800; font-size: 14px; }
     .badge {
       display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;
     }
     .b-leader { background: var(--gold-soft); color: #fde68a; border: 1px solid rgba(212, 175, 55, 0.35); }
+    .b-team { background: rgba(168, 85, 247, 0.16); color: #d8b4fe; border: 1px solid rgba(168, 85, 247, 0.35); }
     .b-agent { background: rgba(56, 189, 248, 0.14); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.3); }
     .b-ok { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; }
     .b-bonus { background: var(--gold-soft); color: #fcd34d; }
@@ -149,7 +152,7 @@
       backdrop-filter: blur(4px); display: grid; place-items: center; padding: 16px; z-index: 40;
     }
     .modal {
-      width: 100%; max-width: 540px; background: var(--panel-solid);
+      width: 100%; max-width: 560px; background: var(--panel-solid);
       border: 1px solid var(--border); border-radius: 20px; padding: 24px; box-shadow: var(--shadow);
     }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -214,7 +217,7 @@
 
       <div class="toolbar">
         <div class="rules-chip">
-          القواعد المطبقة: <strong>الكوميشن × 2.5 مباشر</strong> • <strong>خصم المبيعات من التارجيت أوتوماتيك</strong> • <strong>إعفاء الجزاءات عند تحقيق التارجيت</strong> • <strong>مكافأة +1000 ج.م فوق 1500$</strong>
+          القواعد المطبقة: <strong>الكوميشن × 2.5</strong> • <strong>حسبة الليدر لوحده بتارجيت مستقل</strong> • <strong>حسبة التيم بالكامل في سطر مستقل</strong> • <strong>مكافأة +1000 ج.م فوق 1500$</strong>
         </div>
         <span id="syncStatus" class="sync-pill">مزامنة سحابية نشطة</span>
       </div>
@@ -274,30 +277,33 @@
       </div>
       <div class="grid-2">
         <div class="field">
-          <label>التارجيت الثابت ($)</label>
+          <label>التارجيت الثابت الشخصي ($)</label>
           <input id="mTarget" type="number" min="0" step="1" value="1000" required />
         </div>
+        <div class="field" id="teamTargetField">
+          <label>تارجيت التيم بالكامل ($)</label>
+          <input id="mTeamTarget" type="number" min="0" step="1" value="1000" />
+        </div>
+      </div>
+      <div class="grid-2">
         <div class="field">
           <label>المبيعات الشخصية ($)</label>
           <input id="mSales" type="number" min="0" step="0.01" value="0" required />
         </div>
-      </div>
-      <div class="grid-2">
         <div class="field">
           <label>أيام الغياب</label>
           <input id="mAbsent" type="number" min="0" step="0.5" value="0" required />
         </div>
+      </div>
+      <div class="grid-2">
         <div class="field">
           <label>السلف (ج.م)</label>
           <input id="mAdvance" type="number" min="0" step="1" value="0" required />
         </div>
-      </div>
-      <div class="grid-2">
         <div class="field">
           <label>الخصومات / الجزاءات (ج.م)</label>
           <input id="mPenalty" type="number" min="0" step="1" value="0" required />
         </div>
-        <div></div>
       </div>
       <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:12px;">
         <button type="button" id="cancelModal" class="btn secondary">إلغاء</button>
@@ -370,61 +376,125 @@
 
     const fmt = (n) => Math.round(n).toLocaleString("ar-EG") + " ج.م";
 
-    function computeAll(members) {
-      return members.map((m) => {
-        let effectiveSales = Number(m.sales) || 0;
-        if (m.role === "leader") {
-          const teamSales = members
-            .filter((x) => x.role === "agent" && x.leaderId === m.id)
-            .reduce((sum, x) => sum + (Number(x.sales) || 0), 0);
-          effectiveSales += teamSales;
-        }
-        const memberTarget = Number(m.target ?? 1000);
-        const remainingTarget = Math.max(0, memberTarget - effectiveSales);
-        const commission = effectiveSales * 2.5;
-        const bonus = effectiveSales > 1500 ? 1000 : 0;
-        const targetMet = effectiveSales >= memberTarget;
+    function buildRows(members) {
+      const leaderMap = Object.fromEntries(
+        members.filter((m) => m.role === "leader").map((m) => [m.id, m.name])
+      );
+      const rows = [];
+
+      members.forEach((m) => {
+        const sales = Number(m.sales) || 0;
+        const target = Number(m.target ?? 1000);
+        const remainingTarget = Math.max(0, target - sales);
+        const commission = sales * 2.5;
+        const bonus = sales > 1500 ? 1000 : 0;
+        const targetMet = sales >= target;
         const absenceDeduction = ((Number(m.base) || 0) / 30) * (Number(m.absent) || 0);
         const advanceDeduction = Number(m.advance) || 0;
         const activePenalty = targetMet ? 0 : (Number(m.penalty) || 0);
         const gross = (Number(m.base) || 0) + commission + bonus;
         const deductions = absenceDeduction + advanceDeduction + activePenalty;
         const net = gross - deductions;
-        return { ...m, memberTarget, remainingTarget, effectiveSales, commission, bonus, targetMet, absenceDeduction, advanceDeduction, activePenalty, gross, deductions, net };
+
+        rows.push({
+          id: m.id,
+          isTeamRow: false,
+          name: m.name,
+          role: m.role,
+          leaderLabel: m.role === "agent" ? (leaderMap[m.leaderId] || "-") : "حساب شخصي",
+          base: Number(m.base) || 0,
+          target,
+          sales,
+          remainingTarget,
+          commission,
+          bonus,
+          targetMet,
+          absent: Number(m.absent) || 0,
+          absenceDeduction,
+          advanceDeduction,
+          activePenalty,
+          gross,
+          deductions,
+          net
+        });
+
+        if (m.role === "leader") {
+          const teamMembers = members.filter((x) => x.role === "agent" && x.leaderId === m.id);
+          const teamSales = teamMembers.reduce((sum, x) => sum + (Number(x.sales) || 0), 0);
+          const teamTarget = Number(m.teamTarget ?? 1000);
+          const teamRemaining = Math.max(0, teamTarget - teamSales);
+          const teamCommission = teamSales * 2.5;
+          const teamBonus = teamSales > 1500 ? 1000 : 0;
+          const teamMet = teamSales >= teamTarget;
+
+          rows.push({
+            id: m.id + "-team",
+            leaderId: m.id,
+            isTeamRow: true,
+            name: `تيم ${m.name} (${teamMembers.length})`,
+            role: "team",
+            leaderLabel: m.name,
+            base: 0,
+            target: teamTarget,
+            sales: teamSales,
+            remainingTarget: teamRemaining,
+            commission: teamCommission,
+            bonus: teamBonus,
+            targetMet: teamMet,
+            absent: 0,
+            absenceDeduction: 0,
+            advanceDeduction: 0,
+            activePenalty: 0,
+            gross: teamCommission + teamBonus,
+            deductions: 0,
+            net: teamCommission + teamBonus
+          });
+        }
       });
+
+      return rows;
     }
 
     function render() {
       const members = loadMembers();
-      const computed = computeAll(members);
-      const leaderMap = Object.fromEntries(members.filter((m) => m.role === "leader").map((m) => [m.id, m.name]));
+      const rows = buildRows(members);
 
-      document.getElementById("rowsBody").innerHTML = computed.map((r) => `
-        <tr>
-          <td><strong>${r.name}</strong></td>
-          <td>${r.role === "leader" ? '<span class="badge b-leader">تيم ليدر</span>' : '<span class="badge b-agent">موظف</span>'}</td>
-          <td>${r.role === "agent" ? (leaderMap[r.leaderId] || "-") : "فريقه بالكامل"}</td>
-          <td>${fmt(r.base)}</td>
-          <td>${r.memberTarget.toLocaleString("en-US")} $</td>
-          <td>${r.effectiveSales.toLocaleString("en-US")} $</td>
-          <td>${r.remainingTarget === 0 ? '<span class="badge b-ok">مكتمل (0$)</span>' : r.remainingTarget.toLocaleString("en-US") + " $"}</td>
-          <td>${fmt(r.commission)}</td>
-          <td>${r.bonus ? '<span class="badge b-bonus">+1,000 ج.م</span>' : "0 ج.م"}</td>
-          <td>${fmt(r.absenceDeduction)} (${r.absent}ي)</td>
-          <td>${fmt(r.advanceDeduction)}</td>
-          <td>${r.targetMet ? '<span class="badge b-ok">مُلغاة</span>' : fmt(r.activePenalty)}</td>
-          <td class="net-cell">${fmt(r.net)}</td>
-          <td class="no-print">
-            <button class="btn secondary sm" onclick="editMember('${r.id}')">تعديل</button>
-            <button class="btn danger sm" onclick="deleteMember('${r.id}')">حذف</button>
-          </td>
-        </tr>
-      `).join("");
+      document.getElementById("rowsBody").innerHTML = rows.map((r) => {
+        const roleBadge = r.isTeamRow
+          ? '<span class="badge b-team">حسبة التيم</span>'
+          : (r.role === "leader"
+              ? '<span class="badge b-leader">تيم ليدر</span>'
+              : '<span class="badge b-agent">موظف</span>');
 
-      document.getElementById("sumGross").textContent = fmt(computed.reduce((s, r) => s + r.gross, 0));
-      document.getElementById("sumDeductions").textContent = fmt(computed.reduce((s, r) => s + r.deductions, 0));
-      document.getElementById("sumNet").textContent = fmt(computed.reduce((s, r) => s + r.net, 0));
-      document.getElementById("sumCommBonus").textContent = fmt(computed.reduce((s, r) => s + r.commission + r.bonus, 0));
+        const actionCell = r.isTeamRow
+          ? '<span style="color:var(--muted);font-size:11px;">تلقائي من التيم</span>'
+          : `<button class="btn secondary sm" onclick="editMember('${r.id}')">تعديل</button>
+             <button class="btn danger sm" onclick="deleteMember('${r.id}')">حذف</button>`;
+
+        return `
+          <tr class="${r.isTeamRow ? "team-row" : ""}">
+            <td><strong>${r.name}</strong></td>
+            <td>${roleBadge}</td>
+            <td>${r.leaderLabel}</td>
+            <td>${r.isTeamRow ? "-" : fmt(r.base)}</td>
+            <td>${r.target.toLocaleString("en-US")} $</td>
+            <td>${r.sales.toLocaleString("en-US")} $</td>
+            <td>${r.remainingTarget === 0 ? '<span class="badge b-ok">مكتمل (0$)</span>' : r.remainingTarget.toLocaleString("en-US") + " $"}</td>
+            <td>${fmt(r.commission)}</td>
+            <td>${r.bonus ? '<span class="badge b-bonus">+1,000 ج.م</span>' : "0 ج.م"}</td>
+            <td>${r.isTeamRow ? "-" : `${fmt(r.absenceDeduction)} (${r.absent}ي)`}</td>
+            <td>${r.isTeamRow ? "-" : fmt(r.advanceDeduction)}</td>
+            <td>${r.isTeamRow ? "-" : (r.targetMet ? '<span class="badge b-ok">مُلغاة</span>' : fmt(r.activePenalty))}</td>
+            <td class="net-cell">${fmt(r.net)}</td>
+            <td class="no-print">${actionCell}</td>
+          </tr>
+        `;
+      }).join("");
+
+      document.getElementById("sumGross").textContent = fmt(rows.reduce((s, r) => s + r.gross, 0));
+      document.getElementById("sumDeductions").textContent = fmt(rows.reduce((s, r) => s + r.deductions, 0));
+      document.getElementById("sumNet").textContent = fmt(rows.reduce((s, r) => s + r.net, 0));
+      document.getElementById("sumCommBonus").textContent = fmt(rows.reduce((s, r) => s + r.commission + r.bonus, 0));
     }
 
     window.orcaApplyRemoteMembers = function (members) {
@@ -436,6 +506,16 @@
 
     const modalBg = document.getElementById("modalBg");
     const memberForm = document.getElementById("memberForm");
+    const roleSelect = document.getElementById("mRole");
+    const teamTargetField = document.getElementById("teamTargetField");
+
+    function syncRoleModalFields() {
+      const isLeader = roleSelect.value === "leader";
+      teamTargetField.classList.toggle("hidden", !isLeader);
+      document.getElementById("mLeader").disabled = isLeader;
+    }
+
+    roleSelect.addEventListener("change", syncRoleModalFields);
 
     function fillLeaderSelect(selectedId = "", excludeId = "") {
       const leaders = loadMembers().filter((m) => m.role === "leader" && m.id !== excludeId);
@@ -448,9 +528,12 @@
       document.getElementById("modalTitle").textContent = "إضافة عضو جديد";
       document.getElementById("editId").value = "";
       memberForm.reset();
+      document.getElementById("mRole").value = "agent";
       document.getElementById("mBase").value = 5000;
       document.getElementById("mTarget").value = 1000;
+      document.getElementById("mTeamTarget").value = 1000;
       fillLeaderSelect();
+      syncRoleModalFields();
       modalBg.classList.remove("hidden");
     });
 
@@ -464,10 +547,12 @@
       fillLeaderSelect(m.leaderId, m.id);
       document.getElementById("mBase").value = m.base;
       document.getElementById("mTarget").value = m.target ?? 1000;
+      document.getElementById("mTeamTarget").value = m.teamTarget ?? 1000;
       document.getElementById("mSales").value = m.sales;
       document.getElementById("mAbsent").value = m.absent;
       document.getElementById("mAdvance").value = m.advance;
       document.getElementById("mPenalty").value = m.penalty;
+      syncRoleModalFields();
       modalBg.classList.remove("hidden");
     };
 
@@ -482,13 +567,15 @@
       e.preventDefault();
       const members = loadMembers();
       const editId = document.getElementById("editId").value;
+      const role = document.getElementById("mRole").value;
       const item = {
         id: editId || ("m-" + Date.now()),
         name: document.getElementById("mName").value.trim(),
-        role: document.getElementById("mRole").value,
-        leaderId: document.getElementById("mRole").value === "leader" ? "" : document.getElementById("mLeader").value,
+        role,
+        leaderId: role === "leader" ? "" : document.getElementById("mLeader").value,
         base: Number(document.getElementById("mBase").value) || 0,
         target: Number(document.getElementById("mTarget").value) || 0,
+        teamTarget: role === "leader" ? (Number(document.getElementById("mTeamTarget").value) || 0) : 0,
         sales: Number(document.getElementById("mSales").value) || 0,
         absent: Number(document.getElementById("mAbsent").value) || 0,
         advance: Number(document.getElementById("mAdvance").value) || 0,
@@ -502,14 +589,18 @@
     });
 
     document.getElementById("exportBtn").addEventListener("click", () => {
-      const rows = computeAll(loadMembers());
+      const rows = buildRows(loadMembers());
       const month = document.getElementById("monthInput").value || "report";
-      const headers = ["الاسم","الدور","الأساسي","التارجيت","المبيعات المعتمدة","المتبقي من التارجيت","الكوميشن","المكافأة","الغياب","السلف","الجزاءات المطبقة","الصافي"];
+      const headers = [
+        "الاسم","الدور","الأساسي","التارجيت","المبيعات المعتمدة","المتبقي من التارجيت",
+        "الكوميشن","المكافأة","الغياب","السلف","الجزاءات المطبقة","الصافي"
+      ];
       const lines = [
         headers.join(","),
         ...rows.map((r) => [
-          `"${r.name}"`, r.role, r.base, r.memberTarget, r.effectiveSales, r.remainingTarget, Math.round(r.commission),
-          r.bonus, Math.round(r.absenceDeduction), r.advanceDeduction, r.activePenalty, Math.round(r.net)
+          `"${r.name}"`, r.role, r.base, r.target, r.sales, r.remainingTarget,
+          Math.round(r.commission), r.bonus, Math.round(r.absenceDeduction),
+          r.advanceDeduction, r.activePenalty, Math.round(r.net)
         ].join(","))
       ];
       const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
