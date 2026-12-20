@@ -349,10 +349,11 @@
         return structuredClone(DEMO_DATA);
       }
     }
+  function saveMembers(list) {
+  localStorage.setItem(DATA_KEY, JSON.stringify(list));
+  window.orcaSyncPush?.();
+}
 
-    function saveMembers(list) {
-      localStorage.setItem(DATA_KEY, JSON.stringify(list));
-    }
 
     const fmt = (n) => Math.round(n).toLocaleString("ar-EG") + " ج.م";
 
