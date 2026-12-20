@@ -2,110 +2,160 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>نظام المرتبات والعمولات - Orca TV</title>
-<link rel="manifest" href="./manifest.json" />
-<meta name="theme-color" content="#0f172a" />
-<script>
-  if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js"));
-  }
-</script>
-
-   <style>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Orca TV | نظام تقفيل المرتبات</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js"));
+    }
+  </script>
+  <style>
     :root {
-      --bg: #0f172a;
-      --panel: #1e293b;
-      --panel-2: #162033;
+      --bg: #0b1120;
+      --bg-grad: radial-gradient(circle at top right, #1e293b 0%, #0b1120 45%, #070b14 100%);
+      --panel: rgba(17, 24, 39, 0.88);
+      --panel-solid: #111827;
+      --panel-2: #1f2937;
       --text: #f8fafc;
       --muted: #94a3b8;
+      --gold: #d4af37;
+      --gold-soft: rgba(212, 175, 55, 0.14);
       --accent: #38bdf8;
-      --accent-2: #22c55e;
-      --warn: #f59e0b;
+      --accent-2: #10b981;
       --danger: #ef4444;
-      --border: #334155;
+      --border: rgba(148, 163, 184, 0.18);
+      --shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
     }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); }
+    * { box-sizing: border-box; font-family: "Cairo", system-ui, -apple-system, sans-serif; }
+    body { margin: 0; min-height: 100vh; background: var(--bg-grad); color: var(--text); }
     .hidden { display: none !important; }
 
     /* Login */
-    .login-wrap {
-      min-height: 100vh; display: grid; place-items: center; padding: 20px;
-    }
+    .login-wrap { min-height: 100vh; display: grid; place-items: center; padding: 20px; }
     .login-card {
-      width: 100%; max-width: 390px; background: var(--panel);
-      border: 1px solid var(--border); border-radius: 16px; padding: 28px;
-      box-shadow: 0 20px 50px rgba(0,0,0,.35);
+      width: 100%; max-width: 410px; background: var(--panel);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border); border-radius: 22px; padding: 32px 26px;
+      box-shadow: var(--shadow); text-align: center;
     }
-    .login-card h1 { margin: 0 0 6px; font-size: 22px; }
-    .login-card p { margin: 0 0 20px; color: var(--muted); font-size: 14px; }
-    .field { margin-bottom: 14px; }
-    .field label { display: block; margin-bottom: 6px; font-size: 13px; color: var(--muted); }
+    .brand-mark {
+      width: 62px; height: 62px; margin: 0 auto 14px; border-radius: 18px;
+      display: grid; place-items: center; font-weight: 800; font-size: 22px;
+      background: linear-gradient(135deg, #d4af37, #f3e5ab); color: #0b1120;
+      box-shadow: 0 10px 25px rgba(212, 175, 55, 0.25);
+    }
+    .login-card h1 { margin: 0; font-size: 22px; font-weight: 800; }
+    .login-card p { margin: 4px 0 22px; color: var(--muted); font-size: 13px; }
+    .field { margin-bottom: 14px; text-align: right; }
+    .field label { display: block; margin-bottom: 6px; font-size: 12px; color: var(--muted); font-weight: 600; }
     .field input, .field select {
-      width: 100%; padding: 10px 12px; border-radius: 10px;
-      border: 1px solid var(--border); background: var(--panel-2); color: var(--text);
-      font-size: 14px;
+      width: 100%; padding: 11px 14px; border-radius: 12px;
+      border: 1px solid var(--border); background: rgba(15, 23, 42, 0.9);
+      color: var(--text); font-size: 14px; outline: none; transition: border-color .2s;
     }
+    .field input:focus, .field select:focus { border-color: var(--gold); }
     .pw-row { display: flex; gap: 8px; }
     .btn {
-      border: 0; border-radius: 10px; padding: 10px 14px; cursor: pointer;
-      font-weight: 600; font-size: 14px; background: var(--accent); color: #06202e;
+      border: 0; border-radius: 12px; padding: 10px 15px; cursor: pointer;
+      font-weight: 700; font-size: 13px; transition: transform .12s, opacity .15s;
     }
+    .btn:active { transform: scale(0.98); }
+    .btn.primary { background: linear-gradient(135deg, #d4af37, #c59b27); color: #0b1120; }
     .btn.secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
-    .btn.success { background: var(--accent-2); color: #052e16; }
-    .btn.danger { background: var(--danger); color: #fff; }
-    .btn.sm { padding: 6px 10px; font-size: 12px; }
-    .error { color: #fca5a5; font-size: 13px; margin-bottom: 12px; min-height: 18px; }
+    .btn.success { background: var(--accent-2); color: #042f2e; }
+    .btn.danger { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
+    .btn.sm { padding: 6px 10px; font-size: 12px; border-radius: 9px; }
+    .error { color: #fca5a5; font-size: 13px; margin-bottom: 10px; min-height: 18px; }
 
-    /* App */
+    /* Header */
     header {
-      background: var(--panel); border-bottom: 1px solid var(--border);
+      background: rgba(11, 17, 32, 0.85); backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
       padding: 14px 20px; display: flex; flex-wrap: wrap; gap: 12px;
-      align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 10;
+      align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 20;
     }
-    .container { max-width: 1280px; margin: 20px auto; padding: 0 16px 40px; }
+    .brand-row { display: flex; align-items: center; gap: 12px; }
+    .brand-mini {
+      width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center;
+      background: linear-gradient(135deg, #d4af37, #f3e5ab); color: #0b1120; font-weight: 800; font-size: 15px;
+    }
+    .brand-title { font-size: 16px; font-weight: 800; line-height: 1.2; }
+    .brand-sub { font-size: 12px; color: var(--muted); }
+    .head-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .month-pill {
+      padding: 8px 12px; border-radius: 11px; border: 1px solid var(--border);
+      background: var(--panel-2); color: var(--text); font-weight: 600; font-size: 13px;
+    }
+
+    /* Main */
+    .container { max-width: 1320px; margin: 22px auto; padding: 0 16px 48px; }
     .stats {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 12px; margin-bottom: 18px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px; margin-bottom: 18px;
     }
     .stat {
-      background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 16px;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 18px;
+      padding: 18px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2); position: relative; overflow: hidden;
     }
-    .stat .k { color: var(--muted); font-size: 13px; }
-    .stat .v { font-size: 22px; font-weight: 700; margin-top: 6px; }
+    .stat::after {
+      content: ""; position: absolute; top: 0; right: 0; width: 4px; height: 100%;
+      background: var(--gold); opacity: 0.7;
+    }
+    .stat.net::after { background: var(--accent-2); }
+    .stat.ded::after { background: var(--danger); }
+    .stat.com::after { background: var(--accent); }
+    .stat .k { color: var(--muted); font-size: 12px; font-weight: 600; }
+    .stat .v { font-size: 24px; font-weight: 800; margin-top: 6px; letter-spacing: .2px; }
+
     .toolbar {
       display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
-      margin-bottom: 14px;
+      margin-bottom: 12px; background: var(--panel); border: 1px solid var(--border);
+      padding: 12px 14px; border-radius: 14px;
     }
+    .rules-chip { font-size: 12px; color: var(--muted); }
+    .rules-chip strong { color: var(--gold); }
+
     .table-wrap {
-      background: var(--panel); border: 1px solid var(--border); border-radius: 14px; overflow-x: auto;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 18px;
+      overflow-x: auto; box-shadow: var(--shadow);
     }
-    table { width: 100%; border-collapse: collapse; min-width: 980px; font-size: 13px; }
-    th, td { padding: 11px 10px; border-bottom: 1px solid var(--border); text-align: right; }
-    th { background: var(--panel-2); color: var(--muted); font-weight: 600; }
+    table { width: 100%; border-collapse: collapse; min-width: 1020px; font-size: 13px; }
+    th, td { padding: 13px 11px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+    th { background: rgba(31, 41, 55, 0.75); color: var(--muted); font-weight: 700; font-size: 12px; }
+    tbody tr:hover { background: rgba(255, 255, 255, 0.025); }
+    .net-cell { color: #6ee7b7; font-weight: 800; font-size: 14px; }
     .badge {
-      display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600;
+      display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;
     }
-    .b-ok { background: rgba(34,197,94,.16); color: #86efac; }
-    .b-bonus { background: rgba(56,189,248,.18); color: #7dd3fc; }
-    .b-no { background: rgba(245,158,11,.16); color: #fcd34d; }
+    .b-leader { background: var(--gold-soft); color: #fde68a; border: 1px solid rgba(212, 175, 55, 0.35); }
+    .b-agent { background: rgba(56, 189, 248, 0.14); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.3); }
+    .b-ok { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; }
+    .b-bonus { background: var(--gold-soft); color: #fcd34d; }
 
     /* Modal */
     .modal-bg {
-      position: fixed; inset: 0; background: rgba(0,0,0,.65);
-      display: grid; place-items: center; padding: 16px; z-index: 30;
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(4px); display: grid; place-items: center; padding: 16px; z-index: 40;
     }
     .modal {
-      width: 100%; max-width: 520px; background: var(--panel);
-      border: 1px solid var(--border); border-radius: 16px; padding: 22px;
+      width: 100%; max-width: 540px; background: var(--panel-solid);
+      border: 1px solid var(--border); border-radius: 20px; padding: 24px; box-shadow: var(--shadow);
     }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
     @media print {
       header, .toolbar, .no-print { display: none !important; }
       body { background: #fff; color: #000; }
-      .stat, .table-wrap { background: #fff; border-color: #ccc; }
+      .stat, .table-wrap { background: #fff; border: 1px solid #cbd5e1; box-shadow: none; }
       th { background: #f1f5f9; color: #000; }
+      .net-cell { color: #000; }
     }
   </style>
 </head>
@@ -113,8 +163,9 @@
 
   <section id="loginView" class="login-wrap">
     <form id="loginForm" class="login-card">
-      <h1>تسجيل الدخول</h1>
-      <p>نظام إدارة المرتبات والعمولات — Orca TV</p>
+      <div class="brand-mark">OT</div>
+      <h1>Orca TV Payroll</h1>
+      <p>نظام إدارة وتقفيل المرتبات والعمولات</p>
       <div class="field">
         <label>اسم المستخدم</label>
         <input id="usernameInput" type="text" required autocomplete="username" placeholder="orca tv" />
@@ -127,20 +178,23 @@
         </div>
       </div>
       <div id="loginError" class="error"></div>
-      <button type="submit" class="btn" style="width:100%;">دخول</button>
+      <button type="submit" class="btn primary" style="width:100%; padding:12px;">دخول للنظام</button>
     </form>
   </section>
 
   <section id="appView" class="hidden">
     <header>
-      <div>
-        <strong>نظام المرتبات والعمولات</strong>
-        <span style="color:var(--muted); font-size:13px; margin-right:8px;">كوميشن 2.5% مباشر • إعفاء خصومات من 1000$ • مكافأة 1000 ج.م فوق 1500$</span>
+      <div class="brand-row">
+        <div class="brand-mini">OT</div>
+        <div>
+          <div class="brand-title">Orca TV — تقفيل المرتبات</div>
+          <div class="brand-sub">لوحة الحسابات الشهرية والعمولات</div>
+        </div>
       </div>
-      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-        <input id="monthInput" type="month" value="2026-12" style="padding:7px 10px; border-radius:8px; border:1px solid var(--border); background:var(--panel-2); color:var(--text);" />
-        <button id="addBtn" class="btn success">+ إضافة موظف / ليدر</button>
-        <button id="exportBtn" class="btn secondary">تصدير Excel/CSV</button>
+      <div class="head-actions">
+        <input id="monthInput" class="month-pill" type="month" value="2026-12" />
+        <button id="addBtn" class="btn primary">+ إضافة موظف / ليدر</button>
+        <button id="exportBtn" class="btn secondary">تصدير Excel</button>
         <button onclick="window.print()" class="btn secondary">طباعة</button>
         <button id="logoutBtn" class="btn danger">خروج</button>
       </div>
@@ -149,14 +203,14 @@
     <main class="container">
       <div class="stats">
         <div class="stat"><div class="k">إجمالي الرواتب قبل الخصومات</div><div id="sumGross" class="v">0 ج.م</div></div>
-        <div class="stat"><div class="k">إجمالي الخصومات الفعلية</div><div id="sumDeductions" class="v">0 ج.م</div></div>
-        <div class="stat"><div class="k">صافي الرواتب بعد الخصومات</div><div id="sumNet" class="v">0 ج.م</div></div>
-        <div class="stat"><div class="k">إجمالي العمولات والمكافآت</div><div id="sumCommBonus" class="v">0 ج.م</div></div>
+        <div class="stat ded"><div class="k">إجمالي الخصومات الفعلية</div><div id="sumDeductions" class="v">0 ج.م</div></div>
+        <div class="stat net"><div class="k">صافي الرواتب بعد الخصومات</div><div id="sumNet" class="v">0 ج.م</div></div>
+        <div class="stat com"><div class="k">إجمالي العمولات والمكافآت</div><div id="sumCommBonus" class="v">0 ج.م</div></div>
       </div>
 
       <div class="toolbar">
-        <div style="color:var(--muted); font-size:13px;">
-          ملاحظة: التيم ليدر يُحاسب على مبيعاته + مبيعات فريقه بالكامل بنفس النسبة والقواعد.
+        <div class="rules-chip">
+          القواعد المطبقة: <strong>الكوميشن × 2.5 مباشر</strong> • <strong>إعفاء الجزاءات من 1000$</strong> • <strong>مكافأة +1000 ج.م فوق 1500$</strong> • <strong>الليدر يُحاسب على مبيعات فريقه</strong>
         </div>
         <button id="resetDemoBtn" class="btn secondary sm">استعادة البيانات التجريبية</button>
       </div>
@@ -175,7 +229,7 @@
               <th>الغياب</th>
               <th>السلف</th>
               <th>الجزاءات</th>
-              <th>الصافي</th>
+              <th>الصافي المستحق</th>
               <th class="no-print">إجراءات</th>
             </tr>
           </thead>
@@ -187,7 +241,7 @@
 
   <div id="modalBg" class="modal-bg hidden">
     <form id="memberForm" class="modal">
-      <h3 id="modalTitle" style="margin-top:0;">إضافة عضو</h3>
+      <h3 id="modalTitle" style="margin:0 0 16px;">إضافة عضو جديد</h3>
       <input type="hidden" id="editId" />
       <div class="grid-2">
         <div class="field">
@@ -232,9 +286,9 @@
           <input id="mPenalty" type="number" min="0" step="1" value="0" required />
         </div>
       </div>
-      <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:10px;">
+      <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:12px;">
         <button type="button" id="cancelModal" class="btn secondary">إلغاء</button>
-        <button type="submit" class="btn success">حفظ</button>
+        <button type="submit" class="btn primary">حفظ البيانات</button>
       </div>
     </form>
   </div>
@@ -334,12 +388,11 @@
       const computed = computeAll(members);
       const leaderMap = Object.fromEntries(members.filter((m) => m.role === "leader").map((m) => [m.id, m.name]));
 
-      const tbody = document.getElementById("rowsBody");
-      tbody.innerHTML = computed.map((r) => `
+      document.getElementById("rowsBody").innerHTML = computed.map((r) => `
         <tr>
           <td><strong>${r.name}</strong></td>
-          <td>${r.role === "leader" ? '<span class="badge b-bonus">تيم ليدر</span>' : '<span class="badge b-ok">موظف</span>'}</td>
-          <td>${r.role === "agent" ? (leaderMap[r.leaderId] || "-") : "فريقه"}</td>
+          <td>${r.role === "leader" ? '<span class="badge b-leader">تيم ليدر</span>' : '<span class="badge b-agent">موظف</span>'}</td>
+          <td>${r.role === "agent" ? (leaderMap[r.leaderId] || "-") : "فريقه بالكامل"}</td>
           <td>${fmt(r.base)}</td>
           <td>${r.effectiveSales.toLocaleString("en-US")} $</td>
           <td>${fmt(r.commission)}</td>
@@ -347,32 +400,27 @@
           <td>${fmt(r.absenceDeduction)} (${r.absent}ي)</td>
           <td>${fmt(r.advanceDeduction)}</td>
           <td>${r.targetMet ? '<span class="badge b-ok">مُلغاة</span>' : fmt(r.activePenalty)}</td>
-          <td><strong>${fmt(r.net)}</strong></td>
-          <td class="no-print" style="white-space:nowrap;">
+          <td class="net-cell">${fmt(r.net)}</td>
+          <td class="no-print">
             <button class="btn secondary sm" onclick="editMember('${r.id}')">تعديل</button>
             <button class="btn danger sm" onclick="deleteMember('${r.id}')">حذف</button>
           </td>
         </tr>
       `).join("");
 
-      const sumGross = computed.reduce((s, r) => s + r.gross, 0);
-      const sumDeductions = computed.reduce((s, r) => s + r.deductions, 0);
-      const sumNet = computed.reduce((s, r) => s + r.net, 0);
-      const sumCommBonus = computed.reduce((s, r) => s + r.commission + r.bonus, 0);
-
-      document.getElementById("sumGross").textContent = fmt(sumGross);
-      document.getElementById("sumDeductions").textContent = fmt(sumDeductions);
-      document.getElementById("sumNet").textContent = fmt(sumNet);
-      document.getElementById("sumCommBonus").textContent = fmt(sumCommBonus);
+      document.getElementById("sumGross").textContent = fmt(computed.reduce((s, r) => s + r.gross, 0));
+      document.getElementById("sumDeductions").textContent = fmt(computed.reduce((s, r) => s + r.deductions, 0));
+      document.getElementById("sumNet").textContent = fmt(computed.reduce((s, r) => s + r.net, 0));
+      document.getElementById("sumCommBonus").textContent = fmt(computed.reduce((s, r) => s + r.commission + r.bonus, 0));
     }
 
     const modalBg = document.getElementById("modalBg");
     const memberForm = document.getElementById("memberForm");
 
     function fillLeaderSelect(selectedId = "", excludeId = "") {
-      const members = loadMembers().filter((m) => m.role === "leader" && m.id !== excludeId);
+      const leaders = loadMembers().filter((m) => m.role === "leader" && m.id !== excludeId);
       const sel = document.getElementById("mLeader");
-      sel.innerHTML = '<option value="">بدون ليدر</option>' + members.map((l) => `<option value="${l.id}">${l.name}</option>`).join("");
+      sel.innerHTML = '<option value="">بدون ليدر</option>' + leaders.map((l) => `<option value="${l.id}">${l.name}</option>`).join("");
       sel.value = selectedId || "";
     }
 
@@ -402,8 +450,7 @@
     };
 
     window.deleteMember = (id) => {
-      const next = loadMembers().filter((m) => m.id !== id);
-      saveMembers(next);
+      saveMembers(loadMembers().filter((m) => m.id !== id));
       render();
     };
 
@@ -450,7 +497,7 @@
       const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = `payroll-${month}.csv`;
+      a.download = `orca-payroll-${month}.csv`;
       a.click();
     });
 
@@ -458,4 +505,3 @@
   </script>
 </body>
 </html>
-```
