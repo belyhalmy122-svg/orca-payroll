@@ -95,7 +95,7 @@
     }
 
     /* Main */
-    .container { max-width: 1320px; margin: 22px auto; padding: 0 16px 48px; }
+    .container { max-width: 1460px; margin: 22px auto; padding: 0 16px 48px; }
     .stats {
       display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
       gap: 14px; margin-bottom: 18px;
@@ -130,7 +130,7 @@
       background: var(--panel); border: 1px solid var(--border); border-radius: 18px;
       overflow-x: auto; box-shadow: var(--shadow);
     }
-    table { width: 100%; border-collapse: collapse; min-width: 1020px; font-size: 13px; }
+    table { width: 100%; border-collapse: collapse; min-width: 1220px; font-size: 13px; }
     th, td { padding: 13px 11px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
     th { background: rgba(31, 41, 55, 0.75); color: var(--muted); font-weight: 700; font-size: 12px; }
     tbody tr:hover { background: rgba(255, 255, 255, 0.025); }
@@ -214,7 +214,7 @@
 
       <div class="toolbar">
         <div class="rules-chip">
-          القواعد المطبقة: <strong>الكوميشن × 2.5 مباشر</strong> • <strong>إعفاء الجزاءات من 1000$</strong> • <strong>مكافأة +1000 ج.م فوق 1500$</strong> • <strong>الليدر يُحاسب على مبيعات فريقه</strong>
+          القواعد المطبقة: <strong>الكوميشن × 2.5 مباشر</strong> • <strong>خصم المبيعات من التارجيت أوتوماتيك</strong> • <strong>إعفاء الجزاءات عند تحقيق التارجيت</strong> • <strong>مكافأة +1000 ج.م فوق 1500$</strong>
         </div>
         <span id="syncStatus" class="sync-pill">مزامنة سحابية نشطة</span>
       </div>
@@ -227,7 +227,9 @@
               <th>الدور</th>
               <th>الليدر</th>
               <th>الأساسي</th>
+              <th>التارجيت ($)</th>
               <th>المبيعات (المعتمدة)</th>
+              <th>المتبقي من التارجيت</th>
               <th>الكوميشن (×2.5)</th>
               <th>مكافأة 1500+</th>
               <th>الغياب</th>
@@ -272,23 +274,30 @@
       </div>
       <div class="grid-2">
         <div class="field">
-          <label>المبيعات الشخصية ($)</label>
-          <input id="mSales" type="number" min="0" step="0.01" value="0" required />
+          <label>التارجيت الثابت ($)</label>
+          <input id="mTarget" type="number" min="0" step="1" value="1000" required />
         </div>
         <div class="field">
-          <label>أيام الغياب</label>
-          <input id="mAbsent" type="number" min="0" step="0.5" value="0" required />
+          <label>المبيعات الشخصية ($)</label>
+          <input id="mSales" type="number" min="0" step="0.01" value="0" required />
         </div>
       </div>
       <div class="grid-2">
         <div class="field">
+          <label>أيام الغياب</label>
+          <input id="mAbsent" type="number" min="0" step="0.5" value="0" required />
+        </div>
+        <div class="field">
           <label>السلف (ج.م)</label>
           <input id="mAdvance" type="number" min="0" step="1" value="0" required />
         </div>
+      </div>
+      <div class="grid-2">
         <div class="field">
           <label>الخصومات / الجزاءات (ج.م)</label>
           <input id="mPenalty" type="number" min="0" step="1" value="0" required />
         </div>
+        <div></div>
       </div>
       <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:12px;">
         <button type="button" id="cancelModal" class="btn secondary">إلغاء</button>
@@ -370,16 +379,18 @@
             .reduce((sum, x) => sum + (Number(x.sales) || 0), 0);
           effectiveSales += teamSales;
         }
+        const memberTarget = Number(m.target ?? 1000);
+        const remainingTarget = Math.max(0, memberTarget - effectiveSales);
         const commission = effectiveSales * 2.5;
         const bonus = effectiveSales > 1500 ? 1000 : 0;
-        const targetMet = effectiveSales >= 1000;
+        const targetMet = effectiveSales >= memberTarget;
         const absenceDeduction = ((Number(m.base) || 0) / 30) * (Number(m.absent) || 0);
         const advanceDeduction = Number(m.advance) || 0;
         const activePenalty = targetMet ? 0 : (Number(m.penalty) || 0);
         const gross = (Number(m.base) || 0) + commission + bonus;
         const deductions = absenceDeduction + advanceDeduction + activePenalty;
         const net = gross - deductions;
-        return { ...m, effectiveSales, commission, bonus, targetMet, absenceDeduction, advanceDeduction, activePenalty, gross, deductions, net };
+        return { ...m, memberTarget, remainingTarget, effectiveSales, commission, bonus, targetMet, absenceDeduction, advanceDeduction, activePenalty, gross, deductions, net };
       });
     }
 
@@ -394,7 +405,9 @@
           <td>${r.role === "leader" ? '<span class="badge b-leader">تيم ليدر</span>' : '<span class="badge b-agent">موظف</span>'}</td>
           <td>${r.role === "agent" ? (leaderMap[r.leaderId] || "-") : "فريقه بالكامل"}</td>
           <td>${fmt(r.base)}</td>
+          <td>${r.memberTarget.toLocaleString("en-US")} $</td>
           <td>${r.effectiveSales.toLocaleString("en-US")} $</td>
+          <td>${r.remainingTarget === 0 ? '<span class="badge b-ok">مكتمل (0$)</span>' : r.remainingTarget.toLocaleString("en-US") + " $"}</td>
           <td>${fmt(r.commission)}</td>
           <td>${r.bonus ? '<span class="badge b-bonus">+1,000 ج.م</span>' : "0 ج.م"}</td>
           <td>${fmt(r.absenceDeduction)} (${r.absent}ي)</td>
@@ -436,6 +449,7 @@
       document.getElementById("editId").value = "";
       memberForm.reset();
       document.getElementById("mBase").value = 5000;
+      document.getElementById("mTarget").value = 1000;
       fillLeaderSelect();
       modalBg.classList.remove("hidden");
     });
@@ -449,6 +463,7 @@
       document.getElementById("mRole").value = m.role;
       fillLeaderSelect(m.leaderId, m.id);
       document.getElementById("mBase").value = m.base;
+      document.getElementById("mTarget").value = m.target ?? 1000;
       document.getElementById("mSales").value = m.sales;
       document.getElementById("mAbsent").value = m.absent;
       document.getElementById("mAdvance").value = m.advance;
@@ -473,6 +488,7 @@
         role: document.getElementById("mRole").value,
         leaderId: document.getElementById("mRole").value === "leader" ? "" : document.getElementById("mLeader").value,
         base: Number(document.getElementById("mBase").value) || 0,
+        target: Number(document.getElementById("mTarget").value) || 0,
         sales: Number(document.getElementById("mSales").value) || 0,
         absent: Number(document.getElementById("mAbsent").value) || 0,
         advance: Number(document.getElementById("mAdvance").value) || 0,
@@ -488,11 +504,11 @@
     document.getElementById("exportBtn").addEventListener("click", () => {
       const rows = computeAll(loadMembers());
       const month = document.getElementById("monthInput").value || "report";
-      const headers = ["الاسم","الدور","الأساسي","المبيعات المعتمدة","الكوميشن","المكافأة","الغياب","السلف","الجزاءات المطبقة","الصافي"];
+      const headers = ["الاسم","الدور","الأساسي","التارجيت","المبيعات المعتمدة","المتبقي من التارجيت","الكوميشن","المكافأة","الغياب","السلف","الجزاءات المطبقة","الصافي"];
       const lines = [
         headers.join(","),
         ...rows.map((r) => [
-          `"${r.name}"`, r.role, r.base, r.effectiveSales, Math.round(r.commission),
+          `"${r.name}"`, r.role, r.base, r.memberTarget, r.effectiveSales, r.remainingTarget, Math.round(r.commission),
           r.bonus, Math.round(r.absenceDeduction), r.advanceDeduction, r.activePenalty, Math.round(r.net)
         ].join(","))
       ];
