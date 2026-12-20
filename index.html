@@ -1,25 +1,18 @@
-لإنشاء ملف `payroll_system.html` جاهز للرفع (مثل Netlify Drop أو GitHub Pages)، انسخ الكود الكامل أدناه واحفظه بامتداد `.html` وليس `.txt`.
-
-1. **افتح محرر نصوص عادي:** Windows / Mac.
-افتح **Notepad** في ويندوز أو **TextEdit** في ماك (في ماك اختر `Format > Make Plain Text` أولاً).
-    *Verification:* تظهر صفحة بيضاء فارغة بدون أشرطة تنسيق خطوط أو ألوان.
-
-2. **الصق الكود واحفظه باسم payroll_system.html:** UTF-8.
-الصق كود HTML الكامل بالأسفل، ثم اختر **File > Save As**، واكتب الاسم `payroll_system.html`، واضبط **Encoding** على `UTF-8`.
-    *Verification:* يظهر الملف بأيقونة متصفح (Chrome أو Edge) وليس `payroll_system.html.txt`.
-
-3. **ارفع الملف للحصول على رابط:** [app.netlify.com/drop](https://app.netlify.com/drop).
-افتح `[app.netlify.com/drop](https://app.netlify.com/drop)` واسحب ملف `payroll_system.html` إلى المربع المخصص للرفع.
-    *Verification:* يظهر رابط مباشر ينتهي بـ `.netlify.app` يفتح صفحة تسجيل الدخول (`orca tv` / `Saif@1907`).
-
-```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>نظام المرتبات والعمولات - Orca TV</title>
-  <style>
+<link rel="manifest" href="./manifest.json" />
+<meta name="theme-color" content="#0f172a" />
+<script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js"));
+  }
+</script>
+
+   <style>
     :root {
       --bg: #0f172a;
       --panel: #1e293b;
